@@ -18,13 +18,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -34,8 +33,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,14 +46,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 
 data class GalleryPhoto(
     val id: Int,
@@ -103,7 +109,7 @@ fun GalleryRootScreen() {
                 title = "바다",
                 date = "2026/04/03",
                 place = "제주 바다",
-                keywords = "바다 여행 맑음 평온",
+                keywords = "제주 바다 여행 맑음 평온",
                 colors = listOf(Color(0xFF64B5F6), Color(0xFFFFF59D))
             ),
             GalleryPhoto(
@@ -339,53 +345,48 @@ fun SearchBox(
     onValueChange: (String) -> Unit,
     placeholder: String
 ) {
-    Row(
+    TextField(
+        value = value,
+        onValueChange = {
+            onValueChange(it)
+        },
+        singleLine = true,
+        leadingIcon = {
+            Text(
+                text = "⌕",
+                color = Color(0xFF737783),
+                fontSize = 21.sp
+            )
+        },
+        placeholder = {
+            Text(
+                text = placeholder,
+                color = Color(0xFF8E929E),
+                fontSize = 14.sp
+            )
+        },
+        textStyle = TextStyle(
+            color = Color.Black,
+            fontSize = 15.sp
+        ),
+        keyboardOptions = KeyboardOptions(
+            imeAction = ImeAction.Search
+        ),
+        shape = RoundedCornerShape(28.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color(0xFFEDEFF8),
+            unfocusedContainerColor = Color(0xFFEDEFF8),
+            disabledContainerColor = Color(0xFFEDEFF8),
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            cursorColor = Color.Black
+        ),
         modifier = Modifier
             .padding(horizontal = 22.dp)
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Color(0xFFEDEFF8))
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "⌕",
-            color = Color(0xFF737783),
-            fontSize = 21.sp
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            cursorBrush = SolidColor(Color.Black),
-            textStyle = TextStyle(
-                color = Color.Black,
-                fontSize = 14.sp
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            color = Color(0xFF8E929E),
-                            fontSize = 14.sp
-                        )
-                    }
-                    innerTextField()
-                }
-            }
-        )
-    }
+            .height(56.dp)
+    )
 }
 
 @Composable
@@ -615,6 +616,15 @@ fun MemoPopup(
         mutableStateOf(initialMemo)
     }
 
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(Unit) {
+        delay(500)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -625,73 +635,85 @@ fun MemoPopup(
             modifier = Modifier
                 .padding(horizontal = 30.dp)
                 .fillMaxWidth()
-                .height(210.dp),
+                .height(230.dp),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
+                    .padding(18.dp)
             ) {
-                BasicTextField(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Button(
+                        onClick = { onSave(memoText) },
+                        modifier = Modifier.height(46.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
+                    ) {
+                        Text(
+                            text = "메모 저장",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                TextField(
                     value = memoText,
-                    onValueChange = { memoText = it },
+                    onValueChange = {
+                        memoText = it
+                    },
+                    placeholder = {
+                        Text(
+                            text = "메모를 직접 작성하세요",
+                            color = Color(0xFF888888),
+                            fontSize = 18.sp
+                        )
+                    },
                     textStyle = TextStyle(
                         color = Color.Black,
                         fontSize = 20.sp,
                         lineHeight = 28.sp
                     ),
-                    cursorBrush = SolidColor(Color.Black),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Done
+                    ),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        cursorColor = Color.Black
+                    ),
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
                         .fillMaxWidth()
-                        .height(120.dp)
-                        .padding(end = 100.dp),
-                    decorationBox = { innerTextField ->
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (memoText.isEmpty()) {
-                                Text(
-                                    text = "메모를 직접 작성하세요",
-                                    color = Color(0xFF888888),
-                                    fontSize = 20.sp,
-                                    lineHeight = 28.sp
-                                )
-                            }
-                            innerTextField()
-                        }
-                    }
+                        .weight(1f)
+                        .focusRequester(focusRequester)
                 )
 
-                Button(
-                    onClick = { onSave(memoText) },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.Black)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Text(
-                        text = "메모 저장",
-                        color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                ) {
-                    Text(
-                        text = "닫기",
-                        color = Color.Black,
-                        fontSize = 15.sp
-                    )
+                    TextButton(
+                        onClick = onDismiss
+                    ) {
+                        Text(
+                            text = "닫기",
+                            color = Color.Black,
+                            fontSize = 15.sp
+                        )
+                    }
                 }
             }
         }
